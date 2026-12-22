@@ -6,6 +6,8 @@ semantic-ish; breaking changes are called out explicitly.
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-22
+
 ### Changed
 - **The free-vertex complex MCMC proposes its moves differently, so it no longer gets stuck at larger
   sizes.** This is `RandomPureSimplicialComplexMCMCSweep`, and through it the equilibration, the
@@ -1824,7 +1826,8 @@ Pre-1.2.0 codebase (unrelated history; reconstructed from its commit log):
 
 - Initial version.
 
-[Unreleased]: https://github.com/kassabetre/ECGrav/compare/v1.19.0...HEAD
+[Unreleased]: https://github.com/kassabetre/ECGrav/compare/v1.19.1...HEAD
+[1.19.1]: https://github.com/kassabetre/ECGrav/releases/tag/v1.19.1
 [1.19.0]: https://github.com/kassabetre/ECGrav/releases/tag/v1.19.0
 [1.18.0]: https://github.com/kassabetre/ECGrav/releases/tag/v1.18.0
 [1.17.0]: https://github.com/kassabetre/ECGrav/releases/tag/v1.17.0

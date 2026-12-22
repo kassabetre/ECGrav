@@ -3,7 +3,7 @@
 PacletObject[
     <|
         "Name" -> "ECGrav",
-        "Version" -> "1.19.0",
+        "Version" -> "1.19.1",
         "WolframVersion" -> "15.0+",
         "Extensions" ->
             {
