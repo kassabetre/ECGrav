@@ -6,6 +6,34 @@ semantic-ish; breaking changes are called out explicitly.
 
 ## [Unreleased]
 
+### Changed
+- **The free-vertex complex MCMC proposes its moves differently, so it no longer gets stuck at larger
+  sizes.** This is `RandomPureSimplicialComplexMCMCSweep`, and through it the equilibration, the
+  correlation time and `RandomPureSimplicialComplexMCMC`. A step used to drop a random facet and draw
+  its replacement uniformly from all p-subsets of the pM labels. Such a facet rarely shares vertices
+  with the rest, so at p = 5, M = 20 only 1.2% of the unlabeled steps were accepted. One of
+  equilibration's own four replicas starts there on the fewest possible vertices, 20 of the 21 facets
+  on 7 vertices, and needed 198,125 sweeps on average to leave, against a budget of 25,000, so the
+  driver usually returned `$Failed` with `::noneql`.
+  - The replacement now reuses j of the vertices that remain, every j from 0 to p being equally likely,
+    and takes the others from the unused labels. The move is not symmetric, so the acceptance carries
+    the Hastings factor N(j′)/N(j), where N(k) = C(n₀, k) C(pM − n₀, p − k) counts the facets that reuse
+    k of the n₀ remaining vertices. The rule is the same for all three labelings.
+  - An unlabeled run at p = 5, M = 20 now equilibrates within a few hundred sweeps, usually at the
+    first check, and returns ten samples in about three minutes. An independent sample costs about 90
+    times less time there, about 100 times less for facet-labeled complexes and about 3 times less for
+    vertex-labeled ones. Smaller sizes gain less. Judged by the slowest of five observables, the new
+    move was faster at all 26 sizes tried, from (p, M) = (2, 2) to (5, 50) and (8, 10).
+  - The target distribution is the same. Detailed balance holds exactly over the whole state space at
+    (2, 3) and (3, 2) for all three labelings, and the vertex counts agree with the exact counts. Seeded
+    free-vertex runs give different samples than before. The fixed-vertex chain is unchanged.
+  - Consecutive samples now correlate by up to about 0.3 in the energy and the vertex count (0 to 0.3,
+    depending on the labeling and size); the documentation said 0.2–0.3.
+
+### Fixed
+- **A free-vertex sweep of a complex with a single facet returns.** It used to search forever for a
+  second facet on the same p labels.
+
 ## [1.19.0] - 2026-11-23
 
 ### Fixed

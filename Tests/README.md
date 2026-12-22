@@ -8,8 +8,8 @@ checks in `BuildingAndInstallingPaclets.nb`.
 | File | Contents |
 | --- | --- |
 | `TestPrelude.wl` | Loads the package **from source**, defines shared fixtures, float-comparison helpers, a message-argument collector and the correlation-time oracle. |
-| `PureComplexes.wlt` | 137 tests: complex constructions, observables, dimensions, geometric predicates, structural checks on the random-complex generators, and the complex-space MCMC driver with its two preparatory stages. |
-| `MCSims.wlt` | 35 tests: exact assertions for Hamiltonians / data & free-energy helpers, internal-consistency and smoke tests for the stochastic MC drivers, and ground-state search. |
+| `PureComplexes.wlt` | 209 tests: complex constructions, observables, dimensions, geometric predicates, structural checks on the random-complex generators, and the complex-space MCMC driver with its two preparatory stages. |
+| `MCSims.wlt` | 133 tests: exact assertions for Hamiltonians / data & free-energy helpers, internal-consistency and smoke tests for the stochastic MC drivers, ground-state search, Wang–Landau and the tempering/schedule drivers. |
 
 ## Running
 
@@ -20,7 +20,7 @@ Needs["MUnit`"];
 TestReport["/Users/012759760/Desktop/Research/ECGravMathematicaPackage/Paclet/ECGrav/Tests"]
 ```
 
-Expected: **172 tests, 172 passing** (~100 s; the MC smoke tests and the unlabeled-sampler uniformity check dominate).
+Expected: **342 tests, 342 passing** (339 took 157 s on CI at 1.19.0; the MC smoke tests and the unlabeled-sampler uniformity check dominate).
 
 ## Design notes
 
@@ -281,9 +281,18 @@ non-convergence does not depend on the draw. `eqlT` is then the lower bound
 `Max[budget - 400 + 30, 1]`; budgets of 100 and 380 exercise the clamped and unclamped
 branches. A *realistic* non-convergence — one where the criterion runs, fails, and puts real
 numbers rather than `Indeterminate` into the `::noconv` diagnostics — needs a large system
-whose replicas start far apart: `Partition[Range[20], 2]` with `labelingChoise -> 2` and a
-budget of 402 fails on every seed tried, but costs ~19 s, so it is not in the suite. Nothing
-smaller was reliable; at `{3,4}` and `{3,6}` the same setup converges on most seeds.
+whose replicas start far apart, and there is no reliable recipe for one. The recipe that worked
+until the free-vertex sweep's move changed, `Partition[Range[20], 2]` with `labelingChoise -> 2`
+and a budget of 402 (~19 s), now converges about three times out of four: the chain forgets its
+start too quickly.
+
+**The free-vertex move.** A step replaces a random facet by one that reuses *j* of the remaining
+vertices, *j* uniform on 0…*p*, and its acceptance carries a Hastings factor. Three tests guard it:
+`-leaves-the-extreme-starts` (the first move, a facet drawn uniformly from all *pM* labels, could
+not leave the driver's own fewest-vertices start at *p* = 5, *M* = 20),
+`-mean-vertex-count-matches-exact-counts` (a chain that lost the factor would still run and
+equilibriate, on the wrong distribution) and `-one-facet-returns`. The first and the last fail on
+the 1.19.0 sweep, and the first two fail when the factor is deleted; both were run.
 
 **Correlation time.** The reported values are checked against `mcmcCorrT` in the prelude, an
 independent implementation of the documented integration rule. The driver measures its
@@ -382,4 +391,5 @@ Deliberately **still untested**, each for a concrete reason:
   on the transition matrix in exact arithmetic), not by the suite. A goodness-of-fit test on
   the drawn samples would be both slow and weak here, since consecutive draws are correlated
   by construction; the suite checks that the machinery runs and reports honestly, and the
-  distribution argument lives outside it.
+  distribution argument lives outside it. The one exception is a check of the mean vertex count
+  on the free-vertex chain, which would catch a lost Hastings factor.

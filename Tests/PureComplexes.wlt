@@ -1209,6 +1209,54 @@ VerificationTest[
     TestID -> "RandomPureSimplicialComplexMCMCSweep-smoke"
 ];
 
+(* The free-vertex chain must be able to leave both ends of the vertex count. At p = 5, M = 20
+   the fewest-vertices complex, 20 of the 21 facets on 7 vertices, is where equilibriation starts
+   one of its own replicas. The sweep's first move drew each new facet uniformly from all p M
+   labels, and took 198125 sweeps on average to leave it under the unlabeled weighting, so the
+   driver could not equilibrate at this size; it took 717024 to leave M disjoint facets. The
+   present move leaves either in less than a sweep, for every labeling. *)
+VerificationTest[
+    Module[{dense = Most[Subsets[Range[7], {5}]], disjoint = Partition[Range[100], 5], nAfter},
+        nAfter[c_, lab_] := Length[Union @@
+            ECGrav`RandomPureSimplicialComplexMCMCSweep[c, lab, 5]["complex"]];
+        SeedRandom[306];
+        {Length[dense], Length[Union @@ dense],
+         Table[nAfter[dense, lab] > 7, {lab, 0, 2}],
+         Table[nAfter[disjoint, lab] < 100, {lab, 0, 2}]}],
+    {20, 7, {True, True, True}, {True, True, True}},
+    TestID -> "RandomPureSimplicialComplexMCMCSweep-leaves-the-extreme-starts"
+];
+
+(* The move is not symmetric, so its acceptance carries a Hastings factor. A chain that lost the
+   factor would still run, still return pure complexes and still equilibriate, on the wrong
+   distribution, and no other test here would notice. So compare the mean vertex count with the
+   exact counts, for every labeling. The tolerance is at least five standard errors; without the
+   factor the means are off by 1.2, 0.8 and 1.8. *)
+VerificationTest[
+    Module[{ns = Range[4, 8], counts, sweeps = {1500, 1500, 1000}, meanN},
+        counts = {ECGrav`NumVertexLabeledPureComplexes, ECGrav`NumFacetLabeledPureComplexes,
+            ECGrav`NumUnlabeledPureComplexes};
+        meanN[lab_] := Module[{r = <|"complex" -> {{1, 2}, {2, 3}, {3, 4}, {4, 5}}|>},
+            N[Mean[Table[
+                r = ECGrav`RandomPureSimplicialComplexMCMCSweep[r["complex"], lab, 1];
+                r["vertexCount"], {sweeps[[lab + 1]]}]]]];
+        SeedRandom[307];
+        Table[With[{c = counts[[lab + 1]][2, 4, #] & /@ ns},
+            Abs[meanN[lab] - N[c . ns/Total[c]]] < 0.3], {lab, 0, 2}]],
+    {True, True, True},
+    TestID -> "RandomPureSimplicialComplexMCMCSweep-mean-vertex-count-matches-exact-counts"
+];
+
+(* With one facet there is nothing else to propose, and the complex must come back as it is. The
+   sweep used to search for a second facet on the same p labels and never returned. *)
+VerificationTest[
+    TimeConstrained[
+        ECGrav`RandomPureSimplicialComplexMCMCSweep[{{1, 2, 3}}, #, 2]["complex"], 30] & /@
+            {0, 1, 2},
+    {{{1, 2, 3}}, {{1, 2, 3}}, {{1, 2, 3}}},
+    TestID -> "RandomPureSimplicialComplexMCMCSweep-one-facet-returns"
+];
+
 (* ---- the MCMC driver's two stages: equilibriation and correlation time ---- *)
 
 (* Unlike the graph MC drivers, these two are fully serial -- no ParallelTable anywhere in

@@ -4450,8 +4450,8 @@ $Failed);
 RandomPureSimplicialComplexMCMCSweep[seedComplex_List,labelingChoise_Integer,NN_Integer]:=
 (*
 (****************************************)
-(*   (* Last updated 05/14/2026. *) *)
-(*   (* Version: 3 *)*)
+(*   (* Last updated 12/22/2026. *) *)
+(*   (* Version: 4 *)*)
 (*   (* Note: .*) *) 
 (****************************************)
 (*A code to perform NN MC sweeps on a seed pure simplicial 
@@ -4459,13 +4459,22 @@ complex through MC chain. Inputs are a seed complex, labelingChoise (which is
 0 for vertex-labeled, 1 for facet-labeled, and 2 for unlabeled), and the number of 
 sweeps.
 
+A sweep is purity*facetOrder steps. A step drops a random facet and proposes another one that
+reuses j of the vertices that remain, every j from 0 to purity being equally likely, and takes
+its other vertices from the unused labels. The step is accepted with probability
+Min[1,(N[j']/N[j]) w'/w], where w is the target weight, j is the number of remaining vertices
+in the dropped facet, and N[k] is the number of labeled facets that reuse k of them.
+
 Outputs an association with the probability, number of vertices, and last complex *)
 
 *)
 Module[{purity=Length[seedComplex[[1]]],facetOrder=Length[seedComplex],data,
-	allVertexLabels,step},
+	allVertexLabels,numFacets,step},
 
 allVertexLabels=Range[purity*facetOrder];
+
+(*Number of labeled facets that reuse k of nOld given vertices*)
+numFacets[nOld_,k_]:=Binomial[nOld,k]*Binomial[purity*facetOrder-nOld,purity-k];
 
 data=<|"complex"->Sort[Sort/@seedComplex],
 		"vertexCount"->Length[DeleteDuplicates[Flatten[seedComplex]]],
@@ -4494,19 +4503,28 @@ Module[{
 	newVCount,
 	newComplexWeight,
 	selectionProb,
+	oldVertices,nOld,numReused,hastings,
 	accept},
 
 	intermediateComplex=Complement[data[[Key["complex"]]],{ranFacet}];
 
+	(*Replacement facet: reuse numReused of the remaining vertices, every number from 0 to
+	purity being equally likely, and take the others from the unused labels. A facet that is
+	already there leaves the complex unchanged.*)
+	oldVertices=Union@@intermediateComplex;
+	nOld=Length[oldVertices];
+	numReused=RandomInteger[{0,Min[purity,nOld]}];
+	newFacet=Sort[Join[RandomSample[oldVertices,numReused],
+		RandomSample[Complement[allVertexLabels,oldVertices],purity-numReused]]];
 
-	newFacet=Sort[RandomSample[allVertexLabels,purity]];
+	If[MemberQ[intermediateComplex,newFacet],Return[Null,Module]];
 
-	While[MemberQ[data[[Key["complex"]]],newFacet],
-		newFacet=Sort[RandomSample[allVertexLabels,purity]]
-	];
+	(*Hastings correction: the move and its reverse are not proposed equally often*)
+	hastings=numFacets[nOld,numReused]/
+		numFacets[nOld,Length[Intersection[ranFacet,oldVertices]]];
 
 	newComplex=Join[intermediateComplex,{newFacet}];
-	newVCount=Length[DeleteDuplicates[Flatten[newComplex]]];
+	newVCount=nOld+purity-numReused;
 
 	Which[labelingChoise==0,
 			newComplexWeight=1.0/Binomial[purity*facetOrder,newVCount],
@@ -4517,7 +4535,7 @@ Module[{
 			newComplexWeight=(1.0/Binomial[purity*facetOrder,newVCount])
 				*PureComplexAutomorphismGroupOrder[newComplex]/(newVCount!)];
 
-	selectionProb=Min[1.0,1.0*newComplexWeight/curComplexWeight];
+	selectionProb=Min[1.0,1.0*hastings*newComplexWeight/curComplexWeight];
 
 	accept = 0;
 
@@ -5365,13 +5383,15 @@ $Failed);
 RandomPureSimplicialComplexMCMCHighVertexStart[purity_Integer,facetOrder_Integer]:=
 (*The starting complex of the equilibration replica that probes the high end of the vertex
 	count: a linear chain of facets, consecutive facets sharing exactly one vertex, so that
-	v = (p-1)M+1, the most any connected complex can have. It replaces M disjoint facets, which
-	has more vertices still but is a trap under the unlabeled weighting: its automorphism group,
-	(p!)^M M!, is so large that moves out of it are almost never accepted. Leaving it takes on
+	v = (p-1)M+1, the most any connected complex can have. It replaced M disjoint facets, which
+	has more vertices still but was a trap under the unlabeled weighting for the sweep's first
+	move, which drew every new facet uniformly from all the labels: the automorphism group,
+	(p!)^M M!, is so large that moves out of it were almost never accepted. Leaving it took on
 	average 339 sweeps at p=3, M=12, 1629 at M=20 and 26250 at M=50 -- more than the whole
 	equilibration budget -- computed exactly from the weights of every proposal and confirmed
 	by measured first exits at M=12. Equilibration cannot converge until that replica has left,
-	because all four replicas must agree. The chain's automorphism group is small,
+	because all four replicas must agree. The present move leaves M disjoint facets in less than
+	a sweep on average, so either start would now do. The chain's automorphism group is small,
 	2((p-1)!)^2((p-2)!)^(M-2) -- 8 at p=3, from reversal and the free vertices of the two end
 	facets -- and the chain is not a weight maximum, so it relaxes like any other state. At
 	p=1 every complex is M distinct points, so there is no chain to build and no trap, and the
@@ -5386,9 +5406,9 @@ RandomPureSimplicialComplexMCMCEffectiveSampleSizes[measurements_List,numObserva
 (*The effective sample size of each recorded observable over the returned samples, n/(2 tau),
 	with tau = 1/2 + Sum_{t>=1} rho(t) summed over Sokal's self-consistent window, the smallest W
 	with W >= 6 tau(W). The samples are corrT sweeps apart and still correlated: corrT is about one
-	decay time of the slowest observable, which leaves a correlation of 0.2-0.3 between
-	consecutive samples in the energy and the vertex count (measured at p=3, M=8 and 12), so the
-	effective size is typically about half the number of samples. A constant observable says
+	decay time of the slowest observable, which on the free-vertex chain leaves a correlation of
+	up to about 0.3 between consecutive samples in the energy and the vertex count, so the
+	effective size is between about half and all of the number of samples. A constant observable says
 	nothing about its own correlation and gets Missing["Constant"]; a non-numeric one gets
 	Missing["NotNumeric"]; fewer than 20 samples get Missing["TooFewSamples"] for all.*)
 Module[{n=Length[measurements],cols},
@@ -5434,8 +5454,9 @@ RandomPureSimplicialComplexMCMC[seedComplex_List, operators_/;MatchQ[operators,{
 (*takes as an input seed complex, a list of functions, a choice of labeleing and 
 	number of samples and outputs a list of numSamples random pure simplicial complexes from a
 	uniform disribution, spaced corrT sweeps apart. They are NOT independent: corrT is about one
-	decay time of the slowest observable, which leaves consecutive samples correlated (0.2-0.3 in
-	the energy and the vertex count at p=3, M=8 and 12), so the returned association also carries
+	decay time of the slowest observable, which leaves consecutive samples correlated (on the
+	free-vertex chain by up to about 0.3 in the energy and the vertex count), so the returned
+	association also carries
 	effectiveSampleSize. it first runs equilibriation run and determines correlation times
 	labelingChoise is an integer in {0,1,2}. 0 = vertex labeled, 1 = facet-labeled 2 = unlabeled. *)
 
@@ -5529,8 +5550,9 @@ RandomPureSimplicialComplexMCMC[seedComplex_List, HoldNumberOfVerticesFixed_?Boo
 (*takes as an input seed complex, a list of functions, a choice of labeleing and 
 	number of samples and outputs a list of numSamples random pure simplicial complexes from a
 	uniform disribution, spaced corrT sweeps apart. They are NOT independent: corrT is about one
-	decay time of the slowest observable, which leaves consecutive samples correlated (0.2-0.3 in
-	the energy and the vertex count at p=3, M=8 and 12), so the returned association also carries
+	decay time of the slowest observable, which leaves consecutive samples correlated (on the
+	free-vertex chain by up to about 0.3 in the energy and the vertex count), so the returned
+	association also carries
 	effectiveSampleSize. it first runs equilibriation run and determines correlation times
 	labelingChoise is an integer in {0,1,2}. 0 = vertex labeled, 1 = facet-labeled 2 = unlabeled. *)
 

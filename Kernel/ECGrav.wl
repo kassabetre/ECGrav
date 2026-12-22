@@ -3320,7 +3320,8 @@ RandomPureSimplicialComplexMCMC::usage="
 	1-skeleton instead. info is an association with keys eqlT, converged, state, corrT, corrTValues, corrTMeasured,
 	effectiveSampleSize and effectiveSampleSizeValues.
 	Consecutive samples are NOT independent: corrT is about one decay time of the slowest
-	observable, so they stay correlated, typically at 0.2-0.3 in the energy and the vertex count.
+	observable, so they can stay correlated, on the free-vertex chain by up to about 0.3 in the
+	energy and the vertex count.
 	info[\"effectiveSampleSize\"] is the smallest effective number of independent samples over
 	the recorded observables, and info[\"effectiveSampleSizeValues\"] gives one per observable, in
 	the order of corrTValues; use these rather than numSamples for error bars. With fewer than 20
