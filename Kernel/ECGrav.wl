@@ -2855,7 +2855,8 @@ PureComplexAutomorphismGroup::usage="PureComplexAutomorphismGroup[facetsLst_List
 	input complex (given as a list facetsLst of facets), and b is the vertex relabeling rule
 	from facetsLst to the canonically labeled version. The canonical relabeling sends the vertices
 	to 1..n, so a acts on those labels; b maps them back. a is given by generators, not by its
-	elements.";
+	elements. For its order use PureComplexAutomorphismGroupOrder; in Wolfram 15.0.1 GroupOrder[a]
+	can be too small, without a message.";
 	
 PureComplexAutomorphismGroup::argerr="Input should be of the form 
 	PureComplexAutomorphismGroup[facetsLst_List].";
@@ -2915,7 +2916,9 @@ PureComplexFacetAutomorphismGroup::usage="PureComplexFacetAutomorphismGroup[face
 	facet. For {{1,2,3},{1,2,4}} facet 1 is {1,2,3}; for {{1,2,4},{1,2,3}} facet 1 is {1,2,4}.
 	The group is given by generators rather than by its elements, which is often the only
 	possibility: a 20-facet complex with pairwise interchangeable facets has the full symmetric
-	group on 20 points here, of order 2432902008176640000.";
+	group on 20 points here, of order 2432902008176640000.
+	For its order use PureComplexFacetAutomorphismGroupOrder; in Wolfram 15.0.1 GroupOrder of the
+	group can be too small, without a message.";
 	
 PureComplexFacetAutomorphismGroup::argerr="Input should be of the form 
 	PureComplexFacetAutomorphismGroup[facetsLst_List].";
@@ -2969,7 +2972,9 @@ CliqueFacetAutomorphismGroup::usage="CliqueFacetAutomorphismGroup[facetsLst_List
 	facet. For {{1,2,3},{1,2,4}} facet 1 is {1,2,3}; for {{1,2,4},{1,2,3}} facet 1 is {1,2,4}.
 	The group is given by generators rather than by its elements, which is often the only
 	possibility: a 20-facet complex with pairwise interchangeable facets has the full symmetric
-	group on 20 points here, of order 2432902008176640000.";
+	group on 20 points here, of order 2432902008176640000.
+	For its order use CliqueFacetAutomorphismGroupOrder; in Wolfram 15.0.1 GroupOrder of the group
+	can be too small, without a message.";
 	
 CliqueFacetAutomorphismGroup::argerr="Input should be of the form 
 	CliqueFacetAutomorphismGroup[facetsLst_List].";

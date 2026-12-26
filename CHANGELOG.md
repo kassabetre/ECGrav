@@ -6,6 +6,45 @@ semantic-ish; breaking changes are called out explicitly.
 
 ## [Unreleased]
 
+### Fixed
+- **Automorphism group orders are right for very symmetric complexes.**
+  `PureComplexAutomorphismGroupOrder`, `SimplicialComplexAutomorphismGroupOrder`,
+  `PureComplexFacetAutomorphismGroupOrder` and `CliqueFacetAutomorphismGroupOrder` took their answer
+  from Wolfram's `GroupOrder`, which in version 15.0.1 returns too small an order for some groups,
+  without a message and depending on the vertex labels. Of 2,000 random vertex-labeled complexes with
+  p = 2 and M = 70, 123 came out too small, by factors from 2 to 31,824. Those had |Aut| above 10²⁴,
+  but smaller groups can be affected too, so large orders saved from earlier versions are worth
+  recomputing.
+  - |Aut| is now |Stab| · |Aut_F|. The first factor has a closed form. The second is a product of
+    facet orbit sizes: fix a facet of the largest orbit, and repeat until no facet moves. This agrees
+    with an independent count on all 2,000.
+  - Where the old orders were right, the unlabeled complex MCMC gives the same samples as before for
+    the same seeds. A sweep takes about a third less time at the six sizes timed, from
+    (p, M) = (2, 40) to (5, 24). One count takes about as long as before for random complexes, and
+    two to three times as long for very symmetric ones, such as 60 separate edges.
+- **Unlabeled graph sweeps weigh their moves correctly on large sparse graphs.** `GraphSweepReplica`
+  with `UnlabeledVerticesYes = 1`, and every driver that calls it, needs |Aut(G′)|/|Aut(G)| for each
+  edge flip, and took both orders from `GroupOrder`. The ratio is now the size of the flipped pair's
+  orbit in G′ over its size in G, which is exact and needs no group order. On random graphs with half
+  as many edges as vertices the old ratio was wrong for 16 of 3,794 flips at 100 and 120 vertices, by
+  factors up to 6, and for none of 8,988 at 60 and 80. Where it was right, the same seeds give the
+  same sweeps as before, and a sweep usually takes about a quarter less time. A chain that stays at an
+  empty or nearly empty graph takes longer: at 40 vertices with no edges, 5.5 s a sweep instead of
+  0.7. Labeled runs never used it.
+- **`PureComplexFacetStabilizerGroupOrder` counts correctly when the vertex labels are lists.** It
+  used to take such labels apart.
+- **The order functions return 1 for the complex `{{}}`**, where they returned 2, and `$Failed` with
+  `::argerr` for a flat list such as `{1, 2, 3}`, where they returned 1.
+- New tests: `vAut-large-groups`, `fAut-large-groups`, `Aut-any-vertex-labels`,
+  `Aut-complexes-without-vertices`, `vAut-flat-list-reports` and `fAut-flat-list-reports`, which all
+  fail on 1.19.1, `Aut-small-complexes-match-all-permutations`, two tests of the flip weight, one of
+  what an unlabeled sweep visits and one of unlabeled sweeps on subkernels.
+
+### Documentation
+- The usage messages and reference pages of `PureComplexAutomorphismGroup`,
+  `PureComplexFacetAutomorphismGroup` and `CliqueFacetAutomorphismGroup` warn that `GroupOrder` of the
+  group they return can be too small, and name the function to use for its order.
+
 ## [1.19.1] - 2026-12-22
 
 ### Changed

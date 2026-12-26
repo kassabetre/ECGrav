@@ -874,9 +874,9 @@ that covers every public value.
 ### 8.2 A third oracle: canonical labelling of the incidence graph
 
 §8.1's minimisation over $`S_M`$ is a canonical form computed by exhaustion. A practical one is
-already in the package. `ComplexAutomorphismIncidenceGraph`, built for
-`PureComplexAutomorphismGroupOrder`, is the vertex–facet incidence graph with a rigid triangle hung
-off every facet node. The incidence graph is bipartite, hence triangle-free, so the triangles mark
+already in the package. `ComplexAutomorphismIncidenceGraph`, which gives
+`PureComplexAutomorphismGroup` its generators, is the vertex–facet incidence graph with a rigid
+triangle hung off every facet node. The incidence graph is bipartite, hence triangle-free, so the triangles mark
 the facet nodes and no isomorphism can exchange a vertex node with a facet node: two complexes are
 isomorphic exactly when these graphs are. The sorted edge list of the canonical graph is therefore
 a complete invariant,

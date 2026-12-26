@@ -482,6 +482,54 @@ VerificationTest[
     TestID -> "GraphSweepReplica-deep-reject-at-extreme-beta"
 ];
 
+(* An unlabeled flip of the pair e is weighted by |Aut(G')|/|Aut(G)|, which the sweep takes as
+   (orbit of e in G')/(orbit of e in G). First against all vertex permutations, for every pair of
+   40 graphs on five vertices. Then where Wolfram's GroupOrder, used up to 1.19.1, goes wrong: 27
+   paths of two edges on scrambled vertices, and the flip that joins the two ends of one path. It
+   turns 2^27 27! into 6 2^26 26!, a ratio of 1/9; for these multipliers GroupOrder gives that
+   ratio times 1/16, 16/13, 1/91 and 1/1001. *)
+flipPair[am_, {i_, j_}] := ReplacePart[am, {{i, j} -> 1 - am[[i, j]], {j, i} -> 1 - am[[i, j]]}];
+flipWeight[am_, pair_] := ECGrav`Private`PairOrbitSize[flipPair[am, pair], pair]/
+    ECGrav`Private`PairOrbitSize[am, pair];
+VerificationTest[
+    Module[{autOrder, graphs, exact},
+        autOrder[am_] := Count[Permutations[Range[5]], perm_ /; am[[perm, perm]] === am];
+        SeedRandom[1926];
+        graphs = Table[Normal[AdjacencyMatrix[RandomGraph[{5, RandomInteger[{0, 10}]}]]], 40];
+        exact = Table[autOrder[flipPair[g, e]]/autOrder[g], {g, graphs}, {e, Subsets[Range[5], {2}]}];
+        {Table[flipWeight[g, e], {g, graphs}, {e, Subsets[Range[5], {2}]}] === exact,
+         Length[Union[Flatten[exact]]] > 5}],        (* many different ratios, so not vacuous *)
+    {True, True},
+    TestID -> "PairOrbitSize-ratio-matches-all-permutations"
+];
+VerificationTest[
+    Table[Module[{vertex = Ordering[Mod[multiplier Range[81], 83]], paths},
+        paths = Partition[vertex, 3];
+        flipWeight[Normal[AdjacencyMatrix[Graph[Range[81],
+                Flatten[{UndirectedEdge[#1, #2], UndirectedEdge[#2, #3]} & @@@ paths]]]],
+            Sort[paths[[1, {1, 3}]]]]],
+      {multiplier, {3, 16, 34, 38}}],
+    {1/9, 1/9, 1/9, 1/9},
+    TestID -> "PairOrbitSize-ratio-where-GroupOrder-fails"
+];
+
+(* That the sweep uses the weight the right way up. At beta 0 an unlabeled chain visits every
+   isomorphism class equally often. On three vertices these are the graphs with 0, 1, 2 and 3
+   edges, so the empty and the complete graph together take half of the sweeps. A labeled chain
+   gives them a quarter, and the inverted weight a tenth. The band is five standard deviations
+   wide; both overloads are asked. *)
+VerificationTest[
+    Module[{share, sweeps = {
+            ECGrav`GraphSweepReplica[#, 0.0, h[-1.0, 0.0], dH[-1.0, 0.0], 1, 0.0, 1] &,
+            ECGrav`GraphSweepReplica[#, 0.0, h[-1.0, 0.0], 1, 0.0, 1] &}},
+        share[sweep_] := (SeedRandom[1926];
+            Mean[Boole[MemberQ[{0, 6}, Total[#, 2]]] & /@
+                NestList[sweep[#][[2, Key["graph"]]] &, ConstantArray[0, {3, 3}], 600]]);
+        Abs[share[#] - 1/2] < 0.1 & /@ sweeps],
+    {True, True},
+    TestID -> "GraphSweepReplica-unlabeled-visits-classes-equally"
+];
+
 (* beta enters the sweep in exactly one place -- logRatio = Log[selectionProb] - delE*beta -- and
    nothing else in the driver reads it. That is what makes a HOMOGENEOUS reparameterisation
    possible: rewrite the hamiltonian so every coupling is explicit, H = Sum_i c_i O_i, run at
@@ -1373,6 +1421,28 @@ VerificationTest[
         r],
     {-12, -6},
     TestID -> "LowEnergyStates-no-kernels-divide-guard"
+];
+
+
+(* Unlabeled sweeps on subkernels. The sweep calls a private helper, PairOrbitSize, and every
+   subkernel must have it. The same seeds must give the same sweeps there as here: one that came
+   back unevaluated would be run by the master on another stream of random numbers, and $KernelID
+   says where each ran. Loaded from source on the subkernels, for the reason given in the next
+   test, which also restores the pool. *)
+VerificationTest[
+    Module[{sweep, here, there, src = FileNameJoin[{$ECGravRoot, "Kernel", "ECGrav.wl"}]},
+        CloseKernels[]; Quiet[LaunchKernels[2]];
+        With[{path = src}, ParallelEvaluate[Get[path]]];
+        ParallelNeeds["ECGrav`"];
+        sweep[s_] := (SeedRandom[s]; {$KernelID,
+            ECGrav`GraphSweepReplica[C6, 0.02, h[-1.0, 0.2], dH[-1.0, 0.2], 5, 0.0, 1]});
+        here = Table[sweep[s], {s, 4}];
+        there = ParallelTable[sweep[s], {s, 4}];
+        {here[[All, 2]] === there[[All, 2]],
+         Union[here[[All, 1]]] === {0} && Min[there[[All, 1]]] > 0,
+         Length[Union[here[[All, 2, 2, Key["graph"]]]]]}],   (* four different graphs: they moved *)
+    {True, True, 4},
+    TestID -> "GraphSweepReplica-unlabeled-on-subkernels"
 ];
 
 

@@ -27,7 +27,7 @@ The order of the transition is then read off $`P_\beta(E)`$ at the transition te
 
 **The ensemble is LABELED**, per `ExpansionRoadmap.md` §0.7. This is not a detail. It makes $`g(E)`$
 a plain density of states rather than a $`\Gamma`$-weighted one, so every standard formula applies
-unmodified, and it keeps `GroupOrder[GraphAutomorphismGroup[…]]` — whose own source comment flags a
+unmodified, and it keeps `GraphAutomorphismGroup[…]` — whose own source comment flags a
 memory leak — out of the inner loop entirely.
 
 ---

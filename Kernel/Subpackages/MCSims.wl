@@ -2467,6 +2467,24 @@ $Failed);
 
 
 (* ::Item::Closed:: *)
+(*PairOrbitSize*)
+
+
+(* Private helper *)
+PairOrbitSize[amat_List,pair_List]:=
+(*Number of vertex pairs that the automorphisms of the graph with adjacency matrix amat carry the
+given pair to, i.e. the size of the pair's orbit.
+
+An unlabeled sweep needs |Aut(G')|/|Aut(G)|, where G' is G with the pair e flipped. An automorphism
+that fixes e is one of G exactly when it is one of G', so the subgroup fixing e is the same for
+both, and by the orbit-stabilizer theorem the ratio is (orbit of e in G')/(orbit of e in G).
+
+Do not go back to Wolfram's GroupOrder: version 15.0.1 returns too small an order for some
+groups, silently and depending on the vertex labels. The generators and the orbits are right.*)
+Length[First[GroupOrbits[GraphAutomorphismGroup[AdjacencyGraph[amat]],{pair}]]];
+
+
+(* ::Item::Closed:: *)
 (*GraphSweepReplica Primary*)
 
 
@@ -2537,7 +2555,7 @@ newAmat[[row,col]]=newAmat[[col,row]]=Mod[newAmat[[row,col]]+1,2];
 
 Which[UnlabeledVerticesYes==0,selectionProb=1,UnlabeledVerticesYes==1,
 selectionProb=(*Automorphism group order of new graph over auromorphism group order of the old*)
-GroupOrder[GraphAutomorphismGroup[AdjacencyGraph[newAmat]]]/GroupOrder[GraphAutomorphismGroup[AdjacencyGraph[data[[Key["graph"]]]]]],True,Abort[];
+PairOrbitSize[newAmat,{row,col}]/PairOrbitSize[data[[Key["graph"]]],{row,col}],True,Abort[];
 ];
 
 (*Print["current Amat is ",data[[Key["graph"]]]//MatrixForm];
@@ -2703,7 +2721,7 @@ delE=hamiltonian[newAmat,hparams]-curE;
 
 Which[UnlabeledVerticesYes==0,selectionProb=1,UnlabeledVerticesYes==1,
 selectionProb=(*Automorphism group order of new graph over auromorphism group order of the old*)
-GroupOrder[GraphAutomorphismGroup[AdjacencyGraph[newAmat]]]/GroupOrder[GraphAutomorphismGroup[AdjacencyGraph[data[[Key["graph"]]]]]],True,Abort[];
+PairOrbitSize[newAmat,{row,col}]/PairOrbitSize[data[[Key["graph"]]],{row,col}],True,Abort[];
 ];
 
 (*Print["current Amat is ",data[[Key["graph"]]]//MatrixForm];

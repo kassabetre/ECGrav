@@ -175,7 +175,7 @@ an **ECGrav** guide (API by theme) and a **Getting Started with ECGrav** tutoria
 
 ## Tests
 
-The `Tests/` directory holds a `.wlt` regression suite (342 tests) that loads the
+The `Tests/` directory holds a `.wlt` regression suite (353 tests) that loads the
 package **from source**:
 
 ```wolfram

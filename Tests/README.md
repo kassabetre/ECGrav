@@ -8,8 +8,8 @@ checks in `BuildingAndInstallingPaclets.nb`.
 | File | Contents |
 | --- | --- |
 | `TestPrelude.wl` | Loads the package **from source**, defines shared fixtures, float-comparison helpers, a message-argument collector and the correlation-time oracle. |
-| `PureComplexes.wlt` | 209 tests: complex constructions, observables, dimensions, geometric predicates, structural checks on the random-complex generators, and the complex-space MCMC driver with its two preparatory stages. |
-| `MCSims.wlt` | 133 tests: exact assertions for Hamiltonians / data & free-energy helpers, internal-consistency and smoke tests for the stochastic MC drivers, ground-state search, Wang–Landau and the tempering/schedule drivers. |
+| `PureComplexes.wlt` | 216 tests: complex constructions, observables, dimensions, geometric predicates, structural checks on the random-complex generators, and the complex-space MCMC driver with its two preparatory stages. |
+| `MCSims.wlt` | 137 tests: exact assertions for Hamiltonians / data & free-energy helpers, internal-consistency and smoke tests for the stochastic MC drivers, ground-state search, Wang–Landau and the tempering/schedule drivers. |
 
 ## Running
 
@@ -20,7 +20,7 @@ Needs["MUnit`"];
 TestReport["/Users/012759760/Desktop/Research/ECGravMathematicaPackage/Paclet/ECGrav/Tests"]
 ```
 
-Expected: **342 tests, 342 passing** (339 took 157 s on CI at 1.19.0; the MC smoke tests and the unlabeled-sampler uniformity check dominate).
+Expected: **353 tests, 353 passing** (339 took 157 s on CI at 1.19.0; the MC smoke tests and the unlabeled-sampler uniformity check dominate).
 
 ## Design notes
 
@@ -144,6 +144,10 @@ remainder are characterization tests that lock in current behaviour.
   buffer length. A `Mod[_, 0]` progress-print glitch on short runs (`Floor[NN/5] → 0`)
   was fixed at the same time. Guarded by `GraphParallelTempering-smoke-no-Part-take`,
   which asserts a clean, message-free run at the triggering boundary (`NN == swapAccept`).
+- **Automorphism orders came from Wolfram's `GroupOrder`**, which in version 15.0.1 returns too small
+  an order for some large groups, without a message and depending on the vertex labels. They are now
+  products of orbit sizes. Guarded by `vAut-large-groups` and `fAut-large-groups`, whose labelings
+  are ones that 1.19.1 gets wrong, and by `PairOrbitSize-ratio-*` for the unlabeled graph moves.
 
 ## Known gaps / suspected bugs
 

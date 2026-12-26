@@ -31,9 +31,10 @@
 
 (* Private helper messages ------------------------------------------------------
    Defensive diagnostics for ComplexAutomorphismIncidenceGraph, the internal builder whose
-   automorphism group IS the automorphism group of the complex, and which the public
-   automorphism-order functions read their answers from. Being undeclared (no usage message) it
-   resolves into the package-private ECGrav`Private` context and is NOT public.
+   automorphism group IS the automorphism group of the complex, and which the public functions
+   that return a GROUP read their generators from. Being undeclared (no usage message) it
+   resolves into the package-private ECGrav`Private` context and is NOT public. The ORDERS do not
+   come from it: see PureComplexFacetAutomorphismGroupOrder.
    The five connected-complex ...Conn helpers that used to live here are gone: the incidence
    graph handles disconnected input directly, so no component decomposition is needed, and the
    facet automorphism and stabilizer orders now follow from |Aut| = |stabilizer| * |image|
@@ -2655,15 +2656,14 @@ $Failed);
 SimplicialComplexAutomorphismGroupOrder[facetsLst_List]:=
 (*
 (****************************************)
-(*   (* Last updated 2/22/2024. *) *)
-(*   (* Version: 1.0 *) *) 
+(*   (* Last updated 12/26/2026. *) *)
+(*   (* Version: 2.0 *) *) 
 (*   (* Note:  *) *)
 (****************************************)
-(*Given a general simplicial complex (not necessarily clique complex and not necessarily pure) that may or may not be connected, it computes the order of the automorphism group. It reads the order off the automorphism group of the vertex-facet incidence graph built by ComplexAutomorphismIncidenceGraph, which is indifferent to facet size and so handles mixed-size facets correctly.*)
-(*The previous implementation reduced each facet to a single leaf and took the automorphism group of the reduced clique graph. That reduction discards facet SIZES, so a reduced facet whose parent had 3 vertices could map onto one whose parent had 2: {{1,2,3},{1,4}} reduces to the path 2-1-4, whose endpoint swap is not an automorphism of the complex. It guarded against this inside isPermutationOfFacets, but only when the reduced graph had maximal cliques that were not facets -- which is not the case here -- so mixed-size complexes came back with the group too large. Equal-size facets were never affected, which is why this only ever showed up on non-pure input.*)
+(*Given a general simplicial complex (not necessarily clique complex and not necessarily pure) that may or may not be connected, it computes the order of the automorphism group. This is the same computation as PureComplexAutomorphismGroupOrder, which is indifferent to facet size and so handles mixed-size facets correctly.*)
+(*An early implementation reduced each facet to a single leaf and took the automorphism group of the reduced clique graph. That reduction discards facet SIZES, so a reduced facet whose parent had 3 vertices could map onto one whose parent had 2: {{1,2,3},{1,4}} reduces to the path 2-1-4, whose endpoint swap is not an automorphism of the complex. It guarded against this inside isPermutationOfFacets, but only when the reduced graph had maximal cliques that were not facets -- which is not the case here -- so mixed-size complexes came back with the group too large. Equal-size facets were never affected, which is why this only ever showed up on non-pure input.*)
 *)
-If[facetsLst==={},1,
-	GroupOrder[GraphAutomorphismGroup[ComplexAutomorphismIncidenceGraph[facetsLst]]]];
+PureComplexAutomorphismGroupOrder[facetsLst];
 
 (* Catch-all Pattern *)
 SimplicialComplexAutomorphismGroupOrder[args___]:=(Message[SimplicialComplexAutomorphismGroupOrder::argerr, args];
@@ -2848,17 +2848,20 @@ $Failed);
 
 
 (* Primary Pattern *)
-PureComplexAutomorphismGroupOrder[facetsLst_List]:=
+PureComplexAutomorphismGroupOrder[facetsLst:{___List}]:=
 (*
 (****************************************)
-(*   (* Last updated 1/19/2024. *) *)
-(*   (* Version: 1.0 *) *) 
+(*   (* Last updated 12/26/2026. *) *)
+(*   (* Version: 2.0 *) *) 
 (*   (* Note:  *) *)
 (****************************************)
-(*Given a pure simplicial complex (not necessarily clique complex) that may or may not be connected, it computes the automorphism group order. It reads the order off the automorphism group of the vertex-facet incidence graph built by ComplexAutomorphismIncidenceGraph, so disconnected complexes need no separate component decomposition: permutations of isomorphic components are automorphisms of that graph already. GroupOrder works from a base and strong generating set, so no group element is ever enumerated.*)
+(*Given a pure simplicial complex (not necessarily clique complex) that may or may not be connected, it computes the automorphism group order.*)
 *)
-If[facetsLst==={},1,
-	GroupOrder[GraphAutomorphismGroup[ComplexAutomorphismIncidenceGraph[facetsLst]]]];
+(*|Aut| = |facet stabilizer| * |facet automorphism group|: the map from Aut into the symmetric
+	group on the facets has the stabilizer as its kernel and the facet automorphism group as its
+	image. Neither factor enumerates a group element, and disconnected complexes need no separate
+	component decomposition: permutations of isomorphic components are automorphisms already.*)
+PureComplexFacetStabilizerGroupOrder[facetsLst]*PureComplexFacetAutomorphismGroupOrder[facetsLst];
 
 (* Catch-all Pattern *)
 PureComplexAutomorphismGroupOrder[args___]:=(Message[PureComplexAutomorphismGroupOrder::argerr, args];
@@ -2870,14 +2873,14 @@ $Failed);
 
 
 (* Primary Pattern *)
-PureComplexFacetStabilizerGroupOrder[facetsLst_List]:=
+PureComplexFacetStabilizerGroupOrder[facetsLst:{___List}]:=
 (*Given a simplicial complex as a list of facets, it computes the order of the 
 	facet stabilizer group. It does not check whether the complex is a clique complex or not, 
 	it assumes it is. *)
 (*
 (****************************************)
-(*   (* Last updated 05/01/2026. *) *)
-(*   (* Version: 1.0 *) *) 
+(*   (* Last updated 12/26/2026. *) *)
+(*   (* Version: 1.1 *) *) 
 (*   (* Notes:  Computes the facet stabilizer group order by first turning the complex
 				into facet-representation where each vertex is identified only by the 
 				label of the facets it participates in. Then, the facet stabilizer
@@ -2888,12 +2891,13 @@ PureComplexFacetStabilizerGroupOrder[facetsLst_List]:=
 				1->{1},2->{1,2},3->{1,2},4->{2,3},5->{3},6->{3}. 
 				So multiplicities of facet-labeled vertices are 
 				{1}->1, {1,2}->2, {2,3}->1, {3}->2. the facet stabilizer group permutes these 
-				vertices amongst themselves only, so has size 1!*2!*1!*2! = 4.*) *)
+				vertices amongst themselves only, so has size 1!*2!*1!*2! = 4.
+				The vertices are the entries at level 2, so a vertex label may itself be a list.*) *)
 (****************************************)
 *)
 With[{
 	multiplicitiesOfFacetLabeledVertices=
-		Counts[(First/@Position[facetsLst,#])&/@(DeleteDuplicates[Flatten[facetsLst]])]},
+		Counts[(First/@Position[facetsLst,#,{2}])&/@(Union@@facetsLst)]},
 
 	Product[i!,{i,multiplicitiesOfFacetLabeledVertices}]
 ];
@@ -2911,22 +2915,53 @@ $Failed);
 
 
 (* Primary Pattern *)
-PureComplexFacetAutomorphismGroupOrder[facetsLst_List]:=
+PureComplexFacetAutomorphismGroupOrder[facetsLst:{___List}]:=
 (*
 (****************************************)
-(*   (* Last updated 02/13/2024. *) *)
-(*   (* Version: 1.0 *) *) 
+(*   (* Last updated 12/26/2026. *) *)
+(*   (* Version: 2.0 *) *) 
 (*   (* Notes:  *) *)
 (****************************************)
 (*Given a pure simplicial complex (not necessarily a clique complex) as a list of facets, it computes the order of the facet automorphism group. It does not check whether the complex is pure or not, it assumes it is. *)
 *)
-(*|Aut| = |facet stabilizer| * |facet automorphism group|: the map from Aut into the symmetric
-	group on the facets has the stabilizer as its kernel and the facet automorphism group as its
-	image, so the order follows by division. Both factors are cheap -- the automorphism order is
-	read off the incidence graph, and the stabilizer is a Counts over facet signatures with no
-	group theory in it at all -- which is what removed the GroupElements enumeration that used to
-	sit here.*)
-PureComplexAutomorphismGroupOrder[facetsLst]/PureComplexFacetStabilizerGroupOrder[facetsLst];
+(*Orbit-stabilizer theorem, one facet after another: the order of a group is the size of a facet's
+	orbit times the order of the subgroup that fixes this facet. So take the largest orbit, multiply
+	by its size, fix one of its facets, and repeat until no facet moves.
+
+	Do not go back to Wolfram's GroupOrder: version 15.0.1 returns too small an order for some
+	groups, silently and depending on the vertex labels. The generators and the orbits are right.
+
+	The orbits are those of the vertex-facet incidence graph with a marker that tells its two sides
+	apart and holds the fixed facets:
+
+		facets -- hub -- a         hub, a and b form the only triangle. The hub is joined to every
+		            \   /          facet and to no vertex. Each fixed facet is joined to the last
+		              b -- tail    node of the tail, which then grows by one node.
+
+	The tail starts with three nodes: with one, it would look like a facet without vertices.*)
+Module[{vertexOf,vCount,fCount=Length[facetsLst],hub,edges,tail,orbit,order=1},
+
+	vertexOf=First/@PositionIndex[Union@@facetsLst];
+	vCount=Length[vertexOf];
+	hub=vCount+fCount+1;(*a is hub+1, b is hub+2*)
+	tail=hub+5;(*the last node*)
+	edges=Join[
+		Join@@MapIndexed[Thread[{Lookup[vertexOf,#1],vCount+First[#2]}]&,facetsLst],
+		Table[{vCount+j,hub},{j,fCount}],
+		{{hub,hub+1},{hub,hub+2},{hub+1,hub+2},{hub+2,hub+3},{hub+3,hub+4},{hub+4,hub+5}}];
+
+	Do[
+		orbit=First[MaximalBy[GroupOrbits[
+			GraphAutomorphismGroup[Graph[Range[tail],UndirectedEdge@@@edges]],
+			vCount+Range[fCount]],Length]];
+		If[Length[orbit]==1,Break[]];
+		order*=Length[orbit];
+		edges=Join[edges,{{First[orbit],tail},{tail,tail+1}}];
+		tail++,
+		{fCount}];
+
+	order
+];
 
 (* Catch-all Pattern *)
 PureComplexFacetAutomorphismGroupOrder[args___]:=(Message[PureComplexFacetAutomorphismGroupOrder::argerr, args];
@@ -3011,18 +3046,14 @@ $Failed);
 CliqueFacetAutomorphismGroupOrder[facetsLst_List]:=
 (*
 (****************************************)
-(*   (* Last updated 02/13/2024. *) *)
-(*   (* Version: 1.0 *) *) 
+(*   (* Last updated 12/26/2026. *) *)
+(*   (* Version: 2.0 *) *) 
 (*   (* Notes:  *) *)
 (****************************************)
 (*Given a clique complex as a list of facets, it computes the order of the facet automorphism group. It does not check whether the complex is a clique complex or not, it assumes it is. *)
-*)(*|Aut| = |facet stabilizer| * |facet automorphism group|: the map from Aut into the symmetric
-	group on the facets has the stabilizer as its kernel and the facet automorphism group as its
-	image, so the order follows by division. Both factors are cheap -- the automorphism order is
-	read off the incidence graph, and the stabilizer is a Counts over facet signatures with no
-	group theory in it at all -- which is what removed the GroupElements enumeration that used to
-	sit here.*)
-PureComplexAutomorphismGroupOrder[facetsLst]/PureComplexFacetStabilizerGroupOrder[facetsLst];
+*)(*PureComplexFacetAutomorphismGroupOrder assumes nothing about purity, so the clique case is the
+	same computation.*)
+PureComplexFacetAutomorphismGroupOrder[facetsLst];
 
 (* Catch-all Pattern *)
 CliqueFacetAutomorphismGroupOrder[args___]:=(Message[CliqueFacetAutomorphismGroupOrder::argerr, args];

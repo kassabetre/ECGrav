@@ -2030,6 +2030,63 @@ VerificationTest[
             ECGrav`PureComplexAutomorphismGroupOrder[tetrahedron]],
     True, TestID -> "vAut-relabelling-invariant"];
 
+(* Up to 1.19.1 these orders came from Wolfram's GroupOrder, which returns too small an order
+   for some groups, silently and depending on the vertex labels (Wolfram 15.0.1). Only large
+   groups showed it, so the small complexes above cannot. k disjoint copies of a piece have
+   |Aut| = |Aut(piece)|^k k! whatever the labels are; here the labels are scrambled by
+   multiplication modulo a prime. 1.19.1 was too small by a factor 12870, 19 and 50388 for these
+   paths, 210 and 126 for the stars of three edges and 3 for the pairs of triangles. *)
+scrambledCopies[piece_, k_, multiplier_, prime_] :=
+    Mod[multiplier Join @@ Table[piece + i Max[piece], {i, 0, k - 1}], prime];
+largeGroupCases = Join[
+    {scrambledCopies[{{1, 2}, {2, 3}}, 27, #, 83], 2^27 27!, 2^27 27!} & /@ {2, 15, 64},
+    {scrambledCopies[{{1, 2}, {1, 3}, {1, 4}}, 18, #, 73], 6^18 18!, 6^18 18!} & /@ {3, 12},
+    {{scrambledCopies[{{1, 2, 3}, {2, 3, 4}}, 20, 56, 83], 4^20 20!, 2^20 20!}}];
+VerificationTest[
+    #[[2]]/ECGrav`PureComplexAutomorphismGroupOrder[#[[1]]] & /@ largeGroupCases,
+    {1, 1, 1, 1, 1, 1}, TestID -> "vAut-large-groups"];
+VerificationTest[
+    #[[3]]/ECGrav`PureComplexFacetAutomorphismGroupOrder[#[[1]]] & /@ largeGroupCases,
+    {1, 1, 1, 1, 1, 1}, TestID -> "fAut-large-groups"];
+
+(* Complexes on up to six vertices, facets of any size, against all vertex permutations: |Aut| is
+   the number of permutations that keep the complex, |Aut_F| the number of different ways in
+   which they move the facets. *)
+VerificationTest[
+    Module[{randomComplex, bruteForce, orders, cases},
+        randomComplex[] := Module[{sets = Table[
+                Sort[RandomSample[Range[6], RandomInteger[{1, 5}]]], RandomInteger[{1, 7}]], c},
+            c = Select[Union[sets], Function[f, NoneTrue[sets, # =!= f && SubsetQ[#, f] &]]];
+            c /. Thread[Union @@ c -> Range[Length[Union @@ c]]]];
+        bruteForce[c_] := With[{moved = Function[perm, Map[Sort[perm[[#]]] &, c]] /@
+                Permutations[Range[Max[c]]]},
+            {Length[#], Length[Union[#]]} &[Select[moved, Sort[#] === Sort[c] &]]];
+        orders[c_] := {ECGrav`SimplicialComplexAutomorphismGroupOrder[c],
+                       ECGrav`PureComplexFacetAutomorphismGroupOrder[c]};
+        SeedRandom[1926];
+        cases = Table[randomComplex[], 120];
+        {Count[cases, c_ /; orders[c] =!= bruteForce[c]],
+         Length[Union[orders /@ cases]] > 10}],      (* many different groups, so not vacuous *)
+    {0, True}, TestID -> "Aut-small-complexes-match-all-permutations"];
+
+(* A vertex label can be any expression. When it was a list, the facet stabilizer took it apart. *)
+VerificationTest[
+    {ECGrav`PureComplexAutomorphismGroupOrder[#], ECGrav`PureComplexFacetStabilizerGroupOrder[#],
+     ECGrav`PureComplexFacetAutomorphismGroupOrder[#]} & /@
+        {{{1, 2, 3}, {2, 3, 4}}, {{"a", "b", "c"}, {"b", "c", "d"}},
+         {{{1}, {1, 2}, {3, 4}}, {{1, 2}, {3, 4}, {5}}}},
+    {{4, 2, 2}, {4, 2, 2}, {4, 2, 2}}, TestID -> "Aut-any-vertex-labels"];
+
+(* Without vertices there is only the identity, and what is not a list of facets is refused. *)
+VerificationTest[
+    {ECGrav`SimplicialComplexAutomorphismGroupOrder[#], ECGrav`PureComplexAutomorphismGroupOrder[#],
+     ECGrav`PureComplexFacetAutomorphismGroupOrder[#]} & /@ {{}, {{}}},
+    {{1, 1, 1}, {1, 1, 1}}, TestID -> "Aut-complexes-without-vertices"];
+VerificationTest[ECGrav`PureComplexAutomorphismGroupOrder[{1, 2, 3}], $Failed,
+    {ECGrav`PureComplexAutomorphismGroupOrder::argerr}, TestID -> "vAut-flat-list-reports"];
+VerificationTest[ECGrav`PureComplexFacetAutomorphismGroupOrder[{1, 2, 3}], $Failed,
+    {ECGrav`PureComplexFacetAutomorphismGroupOrder::argerr}, TestID -> "fAut-flat-list-reports"];
+
 (* ---------- The three ensembles are related exactly ---------- *)
 (* Each isomorphism class C contributes M!/|Aut_F(C)| facet-labelled objects,
    so NumFacetLabeled[p,M] / (M! NumUnlabeled[p,M]) = E_U[1/|Aut_F|].

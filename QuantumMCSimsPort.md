@@ -298,6 +298,12 @@ generators runs Schreier–Sims — a stabiliser chain, `|G|` as a product of ba
 `GroupOrder[SymmetricGroup[60]]` returns an 82-digit number in 1.7 μs. Finding the generators is
 canonical labelling, which is backtrack search with partition refinement, also enumeration-free.
 
+**But do not use `GroupOrder` (2026-12-26).** In Wolfram 15.0.1 it returns too small an order for some
+groups, without a message, so the package no longer calls it. A move that changes one k-subset `e`
+needs only `|Γ(G′)|/|Γ(G)|`, which is the orbit size of `e` in `G′` over its orbit size in `G`
+(`PairOrbitSize` in `MCSims.wl`); the argument holds for coloured states too. If the order itself is
+needed, `PureComplexFacetAutomorphismGroupOrder` multiplies orbit sizes.
+
 - [ ] **The validated encoding.** `Options[GraphAutomorphismGroup]` is `{}` — no colour support — and
       IGraphM is not installed, so the colouring goes into the graph's shape:
       a node per vertex, a node per k-subset, incidence edges between them, and **a pendant path of
@@ -325,8 +331,8 @@ canonical labelling, which is backtrack search with partition refinement, also e
       levels are common at cold β, which is exactly where the measurements are. This is §D4's
       "the gadget can silently overcount" warning, realised — a plausible rigidity argument was
       wrong and only brute force caught it.
-- [ ] Replace the four `GroupOrder[GraphAutomorphismGroup[…]]` calls, whose own source comment flags
-      a memory leak.
+- [ ] Replace the two `GraphAutomorphismGroup[…]` calls per flip, whose own source comment flags a
+      memory leak. (The `GroupOrder` around them is gone, see above.)
 - [ ] **Isolated-vertex convention: resolved 2026-09-21.** `ComplexAutomorphismIncidenceGraph`
       (`PureComplexes.wl:2634`) builds its vertex set as `Union @@ facetsLst`, so the package
       **drops isolated vertices** — `Aut` is taken on the union of the facets, not on `[n]`. This

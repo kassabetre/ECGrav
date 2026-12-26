@@ -425,7 +425,7 @@ P2 is labeled (§0.7), which removes the hardest part of this track before it st
 - `g(E)` is a **plain density of states**, not a Γ-weighted one. Every standard WL formula applies
   as written.
 - **No automorphism computation in the MC inner loop.** The unlabeled path calls
-  `GroupOrder[GraphAutomorphismGroup[…]]` per proposal — the call whose own source comment flags a
+  `GraphAutomorphismGroup[…]` twice per proposal — the call whose own source comment flags a
   memory leak. Labeled runs never touch it.
 - Validation against exact enumeration (§C3) counts labeled graphs, which is the straightforward
   count.
@@ -575,7 +575,7 @@ k = 2, 3, 4): the phase an antisymmetric k-relation ket picks up under σ is
 
 ### D4. Aut for edge-coloured states
 - [ ] For D > 2, Γ(|G⟩) = ⋂_k Γ(G_k) — the automorphism group of an edge-coloured graph. The
-      current code calls `GroupOrder[GraphAutomorphismGroup[...]]`, which **its own source comment
+      current code calls `GraphAutomorphismGroup[...]`, which **its own source comment
       flags as leaking memory.** `ComplexAutomorphismIncidenceGraph` already showed how to get Aut
       from an auxiliary graph with no group enumeration (197× on pathological states) — the same
       technique applies here. **Carry over the warning that the gadget can silently overcount:** a
