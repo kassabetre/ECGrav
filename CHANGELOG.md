@@ -6,6 +6,8 @@ semantic-ish; breaking changes are called out explicitly.
 
 ## [Unreleased]
 
+## [1.19.2] - 2026-12-26
+
 ### Fixed
 - **Automorphism group orders are right for very symmetric complexes.**
   `PureComplexAutomorphismGroupOrder`, `SimplicialComplexAutomorphismGroupOrder`,
@@ -1865,7 +1867,8 @@ Pre-1.2.0 codebase (unrelated history; reconstructed from its commit log):
 
 - Initial version.
 
-[Unreleased]: https://github.com/kassabetre/ECGrav/compare/v1.19.1...HEAD
+[Unreleased]: https://github.com/kassabetre/ECGrav/compare/v1.19.2...HEAD
+[1.19.2]: https://github.com/kassabetre/ECGrav/releases/tag/v1.19.2
 [1.19.1]: https://github.com/kassabetre/ECGrav/releases/tag/v1.19.1
 [1.19.0]: https://github.com/kassabetre/ECGrav/releases/tag/v1.19.0
 [1.18.0]: https://github.com/kassabetre/ECGrav/releases/tag/v1.18.0
