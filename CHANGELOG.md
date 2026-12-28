@@ -6,6 +6,21 @@ semantic-ish; breaking changes are called out explicitly.
 
 ## [Unreleased]
 
+### Fixed
+- **`CvOverT` returns C_v/T, and `GraphCEITempSchedule` puts the temperatures at equal steps of the entropy.**
+  `CvOverT` multiplied the variance of the energy by β², which is C_v (with k_B = 1); C_v/T is β³ times the
+  variance. `GraphCEITempSchedule` integrates it, so its "constant entropy increase" schedule was one of constant
+  increase of the mean energy, with the temperatures too far apart at the cold end.
+  - **What changes for you:** a value of `CvOverT` from an earlier version is C_v: multiply it by β. The second
+    entry of `GraphCEITempSchedule` has other temperatures, and its second column is now the entropy above that of
+    the lowest temperature. A run on an earlier schedule stays valid: any ladder gives the right averages, only the
+    rates of the swaps depend on it.
+  - The test of `CvOverT` had repeated the formula of the code. The new ones do not: C_v/T is the slope of the
+    entropy βU + ln Z, and two levels gain ln 2 from T = 0 to infinity. All four forms of the schedule are
+    compared with the entropy of the samples.
+  - The example outputs on the reference pages of both functions are computed again, the schedules from the samples
+    that the page shows.
+
 ## [1.19.2] - 2026-12-26
 
 ### Fixed

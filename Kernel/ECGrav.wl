@@ -407,7 +407,8 @@ ExtrapolatedExpectationValue::argerr="Input has to be of the form
 
 CvOverT::usage="CvOverT[bf,minusBetaF,energyMeasurements] 
 Computes the value of the specific heat divided by temperature (Cv/T) at the value of 
-the inverse temperature bf. Note, it is not computing Cv/T per site!
+the inverse temperature bf, which is bf^3 times the variance of the energy (kB=1). 
+Note, it is not computing Cv/T per site!
 Inputs are:
 1. bf = Real, inverse temperature
 2. minusBetaF = Association, an association of inverse temperatures and the 

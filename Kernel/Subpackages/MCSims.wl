@@ -197,13 +197,14 @@ CvOverT[bf_Real,minusBetaF_Association,energyMeasurements_Association]:=
 (*Cv/T*)
 
 (*Computes the value of specific heat divided by temperature (Cv/T) at the value of the inverse temperature bf. Note, it is not computing Cv/T per site! 
+With kB = 1, Cv = bf^2 Var(E) and T = 1/bf, so Cv/T = bf^3 Var(E), the slope of the entropy in the temperature. (Up to 1.19.2 the factor was bf^2, which gives Cv.)
 It requires two inputs:,
 1. minusBetaF - an association of inverse temperatures and the corresponding value of -beta*free energy, e.g. <|0.1 -> -2.3, 2.5 -> 34.2|>
 2. energyMeasurements - an association of inverse temperature and the corresponding list of energies measured at that beta., e.g. <|0.1 -> {1.1,2.3,5.2}, 2.5 -> {-2.0,-4.3,-20.1}|>
 Note, the beta values which are the keys for both associations have to be equal as sets! Also, the lengths of the lists of energy measurements have to be equal for all betas.
 *)
 With[{betas=Keys[minusBetaF],obsLength=Length[energyMeasurements[[1]]]},
-bf^2(*/(vCount*vCount)**)(
+bf^3(*/(vCount*vCount)**)(
 Exp[-NegativeBetaTimesFreeEnergy[bf,minusBetaF,energyMeasurements]]*
 Sum[
 Sum[(energyMeasurements[[Key[betas[[i]]]]][[s]])^2/

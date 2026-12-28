@@ -257,7 +257,8 @@ VerificationTest[ECGrav`DSpecificHeat[{1., 2., 3., 4.}, 5, 1.5], -1.6875, SameTe
 
 (* Multi-histogram reweighting evaluated at the single measured beta collapses to closed
    forms (the free-energy factor cancels): -betaF equals the supplied value; the extrapolated
-   observable equals its sample mean; Cv/T equals beta^2 (<E^2> - <E>^2); and the
+   observable equals its sample mean; Cv/T equals beta^3 (<E^2> - <E>^2), since Cv is
+   beta^2 (<E^2> - <E>^2) and T is 1/beta; and the
    self-consistent free energy is gauge-fixed to 0 for a single temperature. *)
 VerificationTest[
     ECGrav`NegativeBetaTimesFreeEnergy[0.5, <|0.5 -> -2.3|>, <|0.5 -> {1., 2., 3.}|>],
@@ -265,7 +266,23 @@ VerificationTest[
 ];
 VerificationTest[
     ECGrav`CvOverT[0.5, <|0.5 -> -2.3|>, <|0.5 -> {1., 2., 3.}|>],
-    0.5^2 (Mean[{1., 4., 9.}] - 2.^2), SameTest -> floatEq, TestID -> "CvOverT-single-beta"
+    0.5^3 (Mean[{1., 4., 9.}] - 2.^2), SameTest -> floatEq, TestID -> "CvOverT-single-beta"
+];
+
+(* Up to 1.19.2 CvOverT returned Cv, and the test above repeated the formula of the code. These two do not:
+   Cv/T is the slope of the entropy beta U - beta F in the temperature, here between and outside two measured
+   temperatures; and two levels gain the entropy log 2 from T = 0 to infinity. *)
+VerificationTest[
+    Module[{f = <|0.5 -> 0.3, 1.25 -> -0.8|>, e = <|0.5 -> {1., 2., 3., 0.}, 1.25 -> {0., 1., 0., 2.}|>, s, h = 10.^-4},
+        s[t_] := ECGrav`InternalEnergy[1/t, f, e]/t + ECGrav`NegativeBetaTimesFreeEnergy[1/t, f, e];
+        Table[Abs[ECGrav`CvOverT[1/t, f, e] - (s[t + h] - s[t - h])/(2 h)] < 10.^-6, {t, {1.25, 2.5}}]],
+    {True, True}, TestID -> "CvOverT-is-the-slope-of-the-entropy"
+];
+VerificationTest[
+    Module[{c, x}, c[t_?NumericQ] := ECGrav`CvOverT[1./t, <|0. -> Log[2.]|>, <|0. -> {0., 1.}|>];
+        (* t = x/(1 - x) *)
+        NIntegrate[c[x/(1 - x)]/(1 - x)^2, {x, 0.01, 0.9999}]], Log[2.],
+    SameTest -> (Abs[#1 - #2] < 10.^-5 &), TestID -> "CvOverT-two-levels-gain-log-2"
 ];
 VerificationTest[
     ECGrav`ExtrapolatedExpectationValue[0.5, <|0.5 -> -2.3|>, <|0.5 -> {1., 2., 3.}|>, <|0.5 -> {10., 20., 30.}|>],
@@ -992,6 +1009,31 @@ VerificationTest[
          AllTrue[Values[r[[4]]], Length[#["history"]] > 0 &]}]],
     {True, True, True, True, True, True, True, True},
     TestID -> "GraphParallelTempering-invariants"
+];
+
+(* GraphCEITempSchedule puts the temperatures at equal steps of the entropy. The entropy is taken here from
+   the samples in the output, as beta U + log Z, by functions that do not use the specific heat. So this fails
+   if CvOverT is off by a power of beta, as it was up to 1.19.2, when the steps were equal in the mean energy.
+   The energy is the number of edges, which spreads the entropy over a wide range of temperatures: there the
+   two kinds of steps differ most. The schedule lives on a grid of 20 n temperatures. Whatever the samples
+   are, its running sum of Cv/T is off by about one step of that grid and the choice of the nearest value by
+   half a step, so the bounds need no seed. Each of the four forms has its own copy of the code. *)
+VerificationTest[
+    Block[{Print = Null &}, Module[{C4 = Normal[AdjacencyMatrix[CycleGraph[4]]], obs = {Total[#, 2]/2. &}, look},
+        look[r_] := Module[{f = r[[3, All, "minusBetaF"]], e = r[[3, All, "data", All, 3]], s, t, x, grid},
+            s[u_] := ECGrav`InternalEnergy[1/u, f, e]/u + ECGrav`NegativeBetaTimesFreeEnergy[1/u, f, e];
+            {t, x} = Transpose[r[[2]]];
+            grid = Max[Abs[Differences[s /@ Subdivide[0.2, 2., 20]]]]/4;
+            {Length[t], First[t] == 0.2, Abs[Last[t] - 2.] < 0.05,
+             Max[Abs[x - (s /@ t) + s[First[t]]]] < 1.5 grid,
+             Max[Abs[(s /@ t) - Subdivide[s[First[t]], s[Last[t]], 4]]] < 2 grid}];
+        look /@ {
+            ECGrav`GraphCEITempSchedule[C4, 0.5, 5., h[0., 1.], dH[0., 1.], obs, 10, 0],
+            ECGrav`GraphCEITempSchedule[C4, 0.5, 5., h[0., 1.], obs, 10, 0],
+            ECGrav`GraphCEITempSchedule[C4, {0.5, 1.5, 5.}, h[0., 1.], dH[0., 1.], obs, 10, 0],
+            ECGrav`GraphCEITempSchedule[C4, {0.5, 1.5, 5.}, h[0., 1.], obs, 10, 0]}]],
+    ConstantArray[{5, True, True, True, True}, 4],
+    TestID -> "GraphCEITempSchedule-equal-steps-of-the-entropy"
 ];
 
 (* ---------- Ground-state search ---------- *)

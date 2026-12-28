@@ -9,7 +9,7 @@ checks in `BuildingAndInstallingPaclets.nb`.
 | --- | --- |
 | `TestPrelude.wl` | Loads the package **from source**, defines shared fixtures, float-comparison helpers, a message-argument collector and the correlation-time oracle. |
 | `PureComplexes.wlt` | 216 tests: complex constructions, observables, dimensions, geometric predicates, structural checks on the random-complex generators, and the complex-space MCMC driver with its two preparatory stages. |
-| `MCSims.wlt` | 137 tests: exact assertions for Hamiltonians / data & free-energy helpers, internal-consistency and smoke tests for the stochastic MC drivers, ground-state search, Wang–Landau and the tempering/schedule drivers. |
+| `MCSims.wlt` | 140 tests: exact assertions for Hamiltonians / data & free-energy helpers, internal-consistency and smoke tests for the stochastic MC drivers, ground-state search, Wang–Landau and the tempering/schedule drivers. |
 
 ## Running
 
@@ -20,7 +20,7 @@ Needs["MUnit`"];
 TestReport["/Users/012759760/Desktop/Research/ECGravMathematicaPackage/Paclet/ECGrav/Tests"]
 ```
 
-Expected: **353 tests, 353 passing** (339 took 157 s on CI at 1.19.0; the MC smoke tests and the unlabeled-sampler uniformity check dominate).
+Expected: **356 tests, 356 passing** (339 took 157 s on CI at 1.19.0; the MC smoke tests and the unlabeled-sampler uniformity check dominate).
 
 ## Design notes
 
@@ -148,6 +148,11 @@ remainder are characterization tests that lock in current behaviour.
   an order for some large groups, without a message and depending on the vertex labels. They are now
   products of orbit sizes. Guarded by `vAut-large-groups` and `fAut-large-groups`, whose labelings
   are ones that 1.19.1 gets wrong, and by `PairOrbitSize-ratio-*` for the unlabeled graph moves.
+- **`CvOverT` returned C_v, not C_v/T**, up to 1.19.2: β² times the variance of the energy instead of β³. So
+  `GraphCEITempSchedule` made equal steps of the mean energy, not of the entropy. `CvOverT-single-beta` could not see
+  it, because it repeated the formula of the code. Now guarded by the entropy, which comes from other functions:
+  `CvOverT-is-the-slope-of-the-entropy`, `CvOverT-two-levels-gain-log-2` and
+  `GraphCEITempSchedule-equal-steps-of-the-entropy`.
 
 ## Known gaps / suspected bugs
 
@@ -360,7 +365,10 @@ Three behaviours needed a probe rather than an assertion on a healthy run:
   `ComputeMinusBetaTimesFreeEnergy`, as deterministic oracles. The reweighting family is
   tested at the **single measured beta**, where the free-energy factor cancels and each
   reduces to a closed form (−βF equals the supplied value, the extrapolated observable
-  equals its sample mean, Cv/T equals β²(⟨E²⟩−⟨E⟩²), the self-consistent free energy is 0).
+  equals its sample mean, Cv/T equals β³(⟨E²⟩−⟨E⟩²), the self-consistent free energy is 0). `CvOverT` is
+  also compared with the slope of the entropy at temperatures that were not measured.
+- **`GraphCEITempSchedule`** — all four forms, on graphs with 4 vertices: the temperatures are at equal steps of the
+  entropy of the samples that the call returns.
 - **Ground-state search** — `GradDescent` (deterministic: returns a valid adjacency matrix
   and never increases the energy), `SGradDescent` and `SimulatedAnnealing` (seeded smoke).
 - **Random-complex generators** — structural checks on
@@ -383,9 +391,8 @@ Three behaviours needed a probe rather than an assertion on a healthy run:
 
 Deliberately **still untested**, each for a concrete reason:
 
-- **Temperature schedulers** (`GraphCTLSchedule`, `GraphCEITempSchedule`) — the CTL/CEI
-  algorithms run MC + reweighting at every schedule point and take minutes even on a tiny
-  input, too slow for the suite.
+- **`GraphCTLSchedule`** — a check of its schedule needs long runs, since it does MC + reweighting at every
+  schedule point.
 - **Non-reproducible parallel functions** (`ErrorBootstrap`, the graph MC drivers) — no
   `SeedRandom` reproducibility, so no stable assertion on values. Note this is not the same
   as untestable: where the output cross-checks itself, assert that instead (see the
