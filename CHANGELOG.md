@@ -20,6 +20,16 @@ semantic-ish; breaking changes are called out explicitly.
     compared with the entropy of the samples.
   - The example outputs on the reference pages of both functions are computed again, the schedules from the samples
     that the page shows.
+- **The help of `GraphParallelTempering`, `GraphCTLSchedule` and `GraphCEITempSchedule` matches the functions:** the
+  usage messages, the reference pages and the messages that show the call forms after a call with wrong arguments.
+  - `GraphParallelTempering`: `minEtoBeat` is the last argument, except in the form that starts from the replicas of
+    an earlier run without `delH`, where it is the second. The help gave it as the second or third everywhere, and
+    seven of the eight forms were refused as written. The forms for external fields are now written out, and the
+    replicas to go on from are the third entry of the output, not the fourth.
+  - `GraphCTLSchedule`: the number of slots has no default, and the output is the schedule and the output of
+    `GraphMultiHistogram`. The help listed the output of `GraphCEITempSchedule`.
+  - `GraphCEITempSchedule` returns temperatures, where its reference page said inverse temperatures.
+    `GraphParallelTempering` takes inverse temperatures, so give it 1/T.
 
 ## [1.19.2] - 2026-12-26
 

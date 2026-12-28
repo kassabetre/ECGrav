@@ -1415,13 +1415,13 @@ GraphMultiHistogram::argerr="A graph adjacency matrix is expected at position 1,
 GraphCEITempSchedule::usage="GraphCEITempSchedule[seedGraph_List,betaLow_Real,betaHigh_Real,
 	hamiltonian_[hparams___],delH_[delHparams___],obs_,NN_Integer,UnlabeledVerticesYes_Integer] 
 finds a temperature schedule to be used for parallel tempering using the Constant
-Entropy Increase (CEI) approach based on the paper by Sobo et. al. 
+Entropy Increase (CEI) approach based on the paper by Sabo et. al. 
 https://doi.org/10.1063/1.2907846. 
 
 The overload GraphCEITempSchedule[seedGraph_List,betaLow_Real,betaHigh_Real,
 hamiltonian_[hparams___],obs_,NN_Integer,UnlabeledVerticesYes_Integer]  allows delH to be optional.\[IndentingNewLine]
 The overloads GraphCEITempSchedule[seedGraph_List,betaTable_List,
-		hamiltonian_[hparams___],obs_,NN_Integer,UnlabeledVerticesYes_Integer] and 
+		hamiltonian_[hparams___],delH_[delHparams___],obs_,NN_Integer,UnlabeledVerticesYes_Integer] and 
 	GraphCEITempSchedule[seedGraph_List,betaTable_List,
 		hamiltonian_[hparams___],obs_,NN_Integer,UnlabeledVerticesYes_Integer] take in a list of 
 inverse temperatures in betaTable instead of just high and low.\[IndentingNewLine]
@@ -1440,7 +1440,8 @@ Inputs are:,\[IndentingNewLine]1. seedGraph = List, adjacency matrix of the seed
     energy. If multiple states have degenerate minimum energy, they will all be included, 
     but if multiple identical adjacency graphs are found, only one unique adjacency graph 
     is kept. 
-2. temperature-entropy pairs,i.e., the temperature schedule,
+2. the schedule: pairs {temperature, entropy above that of the lowest temperature}, at equal steps of 
+   the entropy. GraphParallelTempering takes inverse temperatures, so give it 1/temperature,
 3. an association with inverse temperatures as keys and -(beta)*(free energy), 
    energy values, and observable values at the corresponding value of the inverse 
    temperature beta.\[IndentingNewLine]4. the replicas in the last step, i.e., an association with inverse temperatures as keys 
@@ -1476,21 +1477,21 @@ GraphCEITempSchedule::argerr="A graph adjacency matrix is expected at position 1
 
 GraphCTLSchedule::usage="GraphCTLSchedule[seedGraph_List,btTable_List,hamiltonian_[hparams___],
 	delH_[delHparams___],obs_,NN_Integer,UnlabeledVerticesYes_Integer,
-	numReplicas_Integer:$KernelCount] 
+	numReplicas_Integer] 
 A program to find an inverse temperature schedule for parallel tempering that keeps 
 acceptance ratios constant based on the constant thermodynamic length approach. 
 
 The overload GraphCTLSchedule[seedGraph_List,bt_Real,hamiltonian_[hparams___],
 	delH_[delHparams___],externalFieldTable_List,conjugateObs_,obs_,NN_Integer,
-	UnlabeledVerticesYes_Integer,numReplicas_Integer:$KernelCount] finds find a 
+	UnlabeledVerticesYes_Integer,numReplicas_Integer] finds find a 
 schedule of external field values at a fixed inverse temperature for use in parallel 
 tempering that keeps acceptance ratios constant based on the constant thermodynamic 
 length approach.
 
 Overloads GraphCTLSchedule[betaMin_Real,betaMax_Real,minusbetaF_Association,energyValues_Association,
-	numReplicas_Integer:$KernelCount] and 
+	numReplicas_Integer] and 
 	GraphCTLSchedule[bt_Real,hMin_Real,hMax_Real,minusbetaF_Association,conjugateFieldMeasurements_Association,
-	numReplicas_Integer:$KernelCount] finds schedules for beta or external field using
+	numReplicas_Integer] finds schedules for beta or external field using
 	outputs of previous runs of GraphMultiHistogram or GraphCTLSchedule
 
 remaining overloads without delH allow inputing a formula for delH to be optional.\[IndentingNewLine]\[IndentingNewLine]
@@ -1505,18 +1506,15 @@ Inputs are:,\[IndentingNewLine]1. seedGraph = List, adjacency matrix of the seed
 7. NN = Integer, number of independent measurements,
 8. UnlabeledVerticesYes = Integer, 0 means no selection probability to make the 
    graphs unlabeled so graphs are labeled, 
-   UnlabeledVerticesYes = 1 means graphs are unlabeled.,\[IndentingNewLine]\[IndentingNewLine]Outputs a list with four objects,\[IndentingNewLine]1. an association of the the minimum energy found throughout run and the states with that 
-    energy. If multiple states have degenerate minimum energy, they will all be included, 
-    but if multiple identical adjacency graphs are found, only one unique adjacency graph 
-    is kept. 
-2. temperature-entropy pairs,i.e., the temperature schedule,
-3. an association with inverse temperatures as keys and -(beta)*(free energy), 
-   energy values, and observable values at the corresponding value of the inverse 
-   temperature beta.\[IndentingNewLine]4. the replicas in the last step, i.e., an association with inverse temperatures as keys 
-   and graph states as values where a state is itself an association which includes the 
-   adjacency matrix, magnetization, and energy, 
-   i.e., <|'state'-><|'graph;->curAmat,`energy' \[Rule]hamiltonian[curAmat],
-                      'mag'\[Rule]Total[Flatten[seedGraph]]*1.0/(vCount(vCount-1))|>.
+   UnlabeledVerticesYes = 1 means graphs are unlabeled,
+9. numReplicas = Integer, the number of slots of the schedule.
+
+Outputs a list with two objects,
+1. the schedule: a list of inverse temperatures; or, for external fields, a list {fields of every slot, 
+   edges of the swap graph, <|slot number -> fields|>}, whose entries 2 and 3 are what GraphParallelTempering 
+   takes,
+2. the output of GraphMultiHistogram, from which it was made.
+The overloads that start from the numbers of an earlier run return the schedule only.
 
 Both energy callbacks are passed as inert head[params] expressions and are called as
 hamiltonian[adjacencyMatrix,hparams] and delH[adjacencyMatrix,delHparams,i,j]. Define the
@@ -1531,19 +1529,19 @@ be called this way and is rejected with ECGrav::badham or ECGrav::baddelh.";
 GraphCTLSchedule::argerr="Input has to be of the form:
 GraphCTLSchedule[seedGraph_List,btTable_List,hamiltonian_[hparams___],
 	delH_[delHparams___],obs_,NN_Integer,UnlabeledVerticesYes_Integer,
-	numReplicas_Integer:$KernelCount],
+	numReplicas_Integer],
 GraphCTLSchedule[seedGraph_List,btTable_List,hamiltonian_[hparams___],obs_,
-	NN_Integer,UnlabeledVerticesYes_Integer, numReplicas_Integer:$KernelCount],
+	NN_Integer,UnlabeledVerticesYes_Integer, numReplicas_Integer],
 GraphCTLSchedule[betaMin_Real,betaMax_Real,minusbetaF_Association,energyValues_Association,
-	numReplicas_Integer:$KernelCount],
+	numReplicas_Integer],
 GraphCTLSchedule[seedGraph_List,bt_Real,hamiltonian_[hparams___],
 	delH_[delHparams___],externalFieldTable_List,conjugateObs_,obs_,NN_Integer,
-	UnlabeledVerticesYes_Integer,numReplicas_Integer:$KernelCount],
+	UnlabeledVerticesYes_Integer,numReplicas_Integer],
 GraphCTLSchedule[seedGraph_List,bt_Real,hamiltonian_[hparams___],
-	delH_[delHparams___],externalFieldTable_List,conjugateObs_,obs_,NN_Integer,
-	UnlabeledVerticesYes_Integer,numReplicas_Integer:$KernelCount],
+	externalFieldTable_List,conjugateObs_,obs_,NN_Integer,
+	UnlabeledVerticesYes_Integer,numReplicas_Integer],
 GraphCTLSchedule[bt_Real,hMin_Real,hMax_Real,minusbetaF_Association,conjugateFieldMeasurements_Association,
-	numReplicas_Integer:$KernelCount]."
+	numReplicas_Integer]."
 
 
 (* ::Subsection::Closed:: *)
@@ -1557,49 +1555,58 @@ GraphCTLSchedule[bt_Real,hMin_Real,hMax_Real,minusbetaF_Association,conjugateFie
 (* :Usage Mesages: *)
 
 GraphParallelTempering::usage="GraphParallelTempering[seedGraph_List, btTable_List, 
-	minEtoBeat_Real, hamiltonian_[hparams___],delH_[delHparams___],obs_,
-	EnergyOrMag_Integer,NN_Integer, UnlabeledVerticesYes_Integer] 
+	hamiltonian_[hparams___],delH_[delHparams___],obs_,
+	EnergyOrMag_Integer,NN_Integer, UnlabeledVerticesYes_Integer, minEtoBeat_Real] 
 Implements Parallel tempering algorithm on graph models at several different 
 temperatures. It does not determine the temperature schedule here, it assumes the 
 input beta list comes from a scheduler such as Constant Entropy Increase (CEI) based 
-on the paper by Sobo et. al. https://doi.org/10.1063/1.2907846, or Constant Thermodynamic 
+on the paper by Sabo et. al. https://doi.org/10.1063/1.2907846, or Constant Thermodynamic 
 Length (CTL) temperature schedule. It equilibriates, computes correlation time, and 
 then applies measurements. It does temperature swaps during the measurement step. 
 It is parallelized so that equilibriation, computation of correlation time, and sweeps 
 during measurement are all done in parallel. Temperature swaps are done on the master 
 kernel. 
 
-The overload GraphParallelTempering[seedGraph_List, btTable_List, minEtoBeat_Real,
+The overload GraphParallelTempering[seedGraph_List, btTable_List,
           hamiltonian_[hparams___],obs_,EnergyOrMag_Integer,NN_Integer,
-		UnlabeledVerticesYes_Integer]
+		UnlabeledVerticesYes_Integer, minEtoBeat_Real]
 	allows delH to be an optional formula.
 
-The overloads GraphParallelTempering[inputReplicas_Association,minEtoBeat_Real,hamiltonian_[hparams___],delH_[delHparams___],obs_,
-	EnergyOrMag_Integer,NN_Integer,UnlabeledVerticesYes_Integer] and
-	GraphParallelTempering[inputReplicas_Association,minEtoBeat_Real,hamiltonian_,obs_,
-	EnergyOrMag_Integer,NN_Integer,UnlabeledVerticesYes_Integer] take as an input an 
-association of replicas with keys as integer numbers of the replica and values assiciations listing
+The overloads GraphParallelTempering[inputReplicas_Association,hamiltonian_[hparams___],delH_[delHparams___],obs_,
+	NN_Integer,UnlabeledVerticesYes_Integer,minEtoBeat_Real] and
+	GraphParallelTempering[inputReplicas_Association,minEtoBeat_Real,hamiltonian_[hparams___],obs_,
+	NN_Integer,UnlabeledVerticesYes_Integer] (without delH, minEtoBeat comes second) take as an input an 
+association of replicas with keys as integer numbers of the replica and values associations listing
 the temperature, equilibriation time, correlation time, and equilibriated state of each
-replica. In other words, the overload takes as an input, the 4th entry in the output of 
-GraphParallelTempering. \[IndentingNewLine]
+replica. In other words, the overload takes as an input the 3rd entry in the output of 
+GraphParallelTempering, and goes on from there. 
+
 The other overloads implement parallel tempering for an external field schedule at a
-fixed beta. 
+fixed beta: GraphParallelTempering[seedGraph_List,bt_Real,hamiltonian_[hparams___],delH_[delHparams___],
+	replicaSwapEdgesLabels_List,conjugateObs_,obs_,NN_Integer,UnlabeledVerticesYes_Integer,minEtoBeat_Real]
+	and GraphParallelTempering[inputReplicas_Association,hamiltonian_[hparams___],delH_[delHparams___],
+	replicaSwapEdgesLabels_List,conjugateObs_,obs_,NN_Integer,UnlabeledVerticesYes_Integer,minEtoBeat_Real],
+	both also without delH. replicaSwapEdgesLabels = {edges of the swap graph, <|slot number -> fields|>} is
+	what GraphCTLSchedule returns in the entries 2 and 3 of its schedule, and conjugateObs lists the functions 
+	that the fields multiply in the hamiltonian. 
 
 Depends on the functions: GraphSweepReplicas, CorrelationTime, GraphEquilibriate, 
 GraphComputeCorrelationTime. 
 
-Inputs are:,\[IndentingNewLine]1. seedGraph = List, adjacency matrix of the seed graph,\[IndentingNewLine]2. btTable - a list of inverse temperatures for the replicas, ideally returned from the
-   temperature schedule found by GraphCEITempSchedule
+Inputs are:,\[IndentingNewLine]1. seedGraph = List, adjacency matrix of the seed graph,\[IndentingNewLine]2. btTable - a list of inverse temperatures for the replicas, ideally the schedule found by
+   GraphCTLSchedule, or 1/T for the temperatures T of the schedule found by GraphCEITempSchedule
 	Note, inputs 1 and 2 maybe replaced by the output association inputReplicas of a previous run
-3. minEToBeat = Real, a value for energy such that the lowest energy states with 
-   energy lower than minEToBeat will be saved (for ground state search),\[IndentingNewLine]4. hamiltonian = formula, the hamiltonian, \[IndentingNewLine]5. delH = a formula for delta E (when one edge is flipped to expedite computation),  \[IndentingNewLine]6. obs = List, a list of formulas of observables that act on graph adjacency matrix and 
+3. hamiltonian = formula, the hamiltonian, \[IndentingNewLine]4. delH = a formula for delta E (when one edge is flipped to expedite computation),  \[IndentingNewLine]5. obs = List, a list of formulas of observables that act on graph adjacency matrix and 
     output a number,
-7. EnergyOrMag = an integer (0 or 1) to specify whether to use energy (= 0) 
-   or magnetization ( = 1) for computing correlation time,
-8. NN = Integer, number of independent measurements,
-9. UnlabeledVerticesYes = Integer, 0 means no selection probability to make the 
+6. EnergyOrMag = an integer (0 or 1) to specify whether to use energy (= 0) 
+   or magnetization ( = 1) for computing correlation time. The external-field overloads have no such 
+   argument: they use the correlation times of conjugateObs,
+7. NN = Integer, number of independent measurements,
+8. UnlabeledVerticesYes = Integer, 0 means no selection probability to make the 
    graphs unlabeled so graphs are labeled, 
-   UnlabeledVerticesYes = 1 means graphs are unlabeled.,\[IndentingNewLine]\[IndentingNewLine]Outputs a list with four objects,\[IndentingNewLine]1. an association of the the minimum energy found throughout run and the states with that 
+   UnlabeledVerticesYes = 1 means graphs are unlabeled,
+9. minEToBeat = Real, a value for energy such that the lowest energy states with 
+   energy lower than minEToBeat will be saved (for ground state search).\[IndentingNewLine]\[IndentingNewLine]Outputs a list with four objects,\[IndentingNewLine]1. an association of the the minimum energy found throughout run and the states with that 
     energy. If multiple states have degenerate minimum energy, they will all be included, 
     but if multiple identical adjacency graphs are found, only one unique adjacency graph 
     is kept. 
@@ -1623,14 +1630,14 @@ be called this way and is rejected with ECGrav::badham or ECGrav::baddelh.";
 (* :Error Mesages: *)
 
 GraphParallelTempering::argerr="Input must be of the form: 
-	GraphParallelTempering[seedGraph_List, btTable_List,minEtoBeat_Real,hamiltonian_[hparams___],delH_[delHparams___],obs_,EnergyOrMag_Integer,NN_Integer,UnlabeledVerticesYes_Integer]
-, GraphParallelTempering[seedGraph_List, btTable_List,minEtoBeat_Real,hamiltonian_[hparams___],obs_,EnergyOrMag_Integer,NN_Integer,UnlabeledVerticesYes_Integer]
-, GraphParallelTempering[seedGraph_List, bt_Real,minEtoBeat_Real,hamiltonian_[hparams___],delH_[delHparams___],externalFieldTable_List,conjugateObs_,obs_,EnergyOrMag_Integer,NN_Integer,UnlabeledVerticesYes_Integer]
-, GraphParallelTempering[seedGraph_List, bt_Real,minEtoBeat_Real,hamiltonian_[hparams___],externalFieldTable_List,conjugateObs_,obs_,EnergyOrMag_Integer,NN_Integer,UnlabeledVerticesYes_Integer]
-, GraphParallelTempering[inputReplicas_Association,minEtoBeat_Real,hamiltonian_[hparams___],delH_[delHparams___],obs_,NN_Integer,UnlabeledVerticesYes_Integer]
+	GraphParallelTempering[seedGraph_List,btTable_List,hamiltonian_[hparams___],delH_[delHparams___],obs_,EnergyOrMag_Integer,NN_Integer,UnlabeledVerticesYes_Integer,minEtoBeat_Real]
+, GraphParallelTempering[seedGraph_List,btTable_List,hamiltonian_[hparams___],obs_,EnergyOrMag_Integer,NN_Integer,UnlabeledVerticesYes_Integer,minEtoBeat_Real]
+, GraphParallelTempering[seedGraph_List,bt_Real,hamiltonian_[hparams___],delH_[delHparams___],replicaSwapEdgesLabels_List,conjugateObs_,obs_,NN_Integer,UnlabeledVerticesYes_Integer,minEtoBeat_Real]
+, GraphParallelTempering[seedGraph_List,bt_Real,hamiltonian_[hparams___],replicaSwapEdgesLabels_List,conjugateObs_,obs_,NN_Integer,UnlabeledVerticesYes_Integer,minEtoBeat_Real]
+, GraphParallelTempering[inputReplicas_Association,hamiltonian_[hparams___],delH_[delHparams___],obs_,NN_Integer,UnlabeledVerticesYes_Integer,minEtoBeat_Real]
 , GraphParallelTempering[inputReplicas_Association,minEtoBeat_Real,hamiltonian_[hparams___],obs_,NN_Integer,UnlabeledVerticesYes_Integer]
-, GraphParallelTempering[inputReplicas_Association,minEtoBeat_Real,hamiltonian_[hparams___],delH_[delHparams___],conjugateObs_,obs_,NN_Integer,UnlabeledVerticesYes_Integer]
-, GraphParallelTempering[inputReplicas_Association/;(L,minEtoBeat_Real,hamiltonian_[hparams___],conjugateObs_,obs_,NN_Integer,UnlabeledVerticesYes_Integer]"
+, GraphParallelTempering[inputReplicas_Association,hamiltonian_[hparams___],delH_[delHparams___],replicaSwapEdgesLabels_List,conjugateObs_,obs_,NN_Integer,UnlabeledVerticesYes_Integer,minEtoBeat_Real]
+, GraphParallelTempering[inputReplicas_Association,hamiltonian_[hparams___],replicaSwapEdgesLabels_List,conjugateObs_,obs_,NN_Integer,UnlabeledVerticesYes_Integer,minEtoBeat_Real]"
 
 
 (* ::Title:: *)

@@ -27,7 +27,8 @@ Cell[TextData[{
      RowBox[{"H_", "[", "params___", "]"}], ",", " ", "obs_", ",", " ", "NN_",
       ",", " ", "unlabeled_"}], "TI"], "]"}]], "InlineFormula",ExpressionUUID->
   "afef4186-4915-4178-97ee-c95585fdd2ac"],
- " finds an inverse-temperature schedule for parallel tempering between ",
+ " finds a temperature schedule for parallel tempering between the inverse \
+temperatures ",
  Cell[BoxData[
   StyleBox["betaLow", "TI"]], "InlineFormula",ExpressionUUID->
   "8f704b21-f0fb-426b-afcb-884643457f6a"],
@@ -42,9 +43,10 @@ Cell[TextData[{
 
 Cell["\<\
 An overload accepts an explicit list of inverse temperatures. Returns \
-{min-energy association, temperature schedule, per-temperature data, final \
-replicas}. Its schedule feeds GraphParallelTempering. Expensive and \
-stochastic.\
+{min-energy association, schedule, per-temperature data, final replicas}. The \
+schedule is a list of pairs {temperature, entropy above that of the lowest \
+temperature}, at equal steps of the entropy. GraphParallelTempering takes \
+inverse temperatures, so give it 1/temperature. Expensive and stochastic.\
 \>", "Notes",
  CellID->822687678,ExpressionUUID->"bffffc96-8aca-2043-be7e-15e0ca3df4df"]
 }, Open  ]],
