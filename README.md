@@ -1,7 +1,7 @@
 # ECGrav — Emergent Combinatorial Gravity
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Version](https://img.shields.io/badge/version-1.19.2-blue.svg)
+![Version](https://img.shields.io/badge/version-1.19.3-blue.svg)
 ![Wolfram Language](https://img.shields.io/badge/Wolfram%20Language-15.0%2B-red.svg)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21684432.svg)](https://doi.org/10.5281/zenodo.21684432)
 
@@ -21,7 +21,7 @@ ECGrav provides two complementary toolkits:
   parallel tempering, Wang–Landau flat-histogram sampling, multi-histogram
   reweighting, and exact enumeration.
 
-> **Status:** 1.19.2. Actively developed research code. See [ROADMAP.md](ROADMAP.md)
+> **Status:** 1.19.3. Actively developed research code. See [ROADMAP.md](ROADMAP.md)
 > for what's planned and [Tests/README.md](Tests/README.md) for known issues.
 
 For the mathematics of the model — the energy functionals, observables, and
@@ -73,7 +73,7 @@ Download `ECGrav-<version>.paclet` from the
 [GitHub Releases](https://github.com/kassabetre/ECGrav/releases) page, then:
 
 ```wolfram
-PacletInstall["/path/to/ECGrav-1.19.2.paclet"];
+PacletInstall["/path/to/ECGrav-1.19.3.paclet"];
 Needs["ECGrav`"];
 ```
 
@@ -87,7 +87,7 @@ wolframscript -file build.wls
 ```
 
 ```wolfram
-PacletInstall["/path/to/ECGrav/build/ECGrav-1.19.2.paclet", ForceVersionInstall -> True];
+PacletInstall["/path/to/ECGrav/build/ECGrav-1.19.3.paclet", ForceVersionInstall -> True];
 Needs["ECGrav`"];
 ```
 
@@ -175,7 +175,7 @@ an **ECGrav** guide (API by theme) and a **Getting Started with ECGrav** tutoria
 
 ## Tests
 
-The `Tests/` directory holds a `.wlt` regression suite (353 tests) that loads the
+The `Tests/` directory holds a `.wlt` regression suite (356 tests) that loads the
 package **from source**:
 
 ```wolfram
@@ -189,9 +189,12 @@ list of known issues.
 ## Versioning
 
 This repository follows semantic-ish versioning. The `main` branch is the
-current release (1.19.2). Earlier releases are preserved as git tags:
+current release (1.19.3). Earlier releases are preserved as git tags:
 
-- `v1.19.2` — current: automorphism group orders are right for very symmetric complexes, where
+- `v1.19.3` — current: `CvOverT` returns C_v/T, where it returned C_v, so `GraphCEITempSchedule` puts the
+  temperatures at equal steps of the entropy, and the help of the parallel-tempering functions shows
+  calls that they accept.
+- `v1.19.2` — automorphism group orders are right for very symmetric complexes, where
   Wolfram's `GroupOrder` could return too small an order, and unlabeled graph sweeps weigh their
   moves correctly on large sparse graphs.
 - `v1.19.1` — the free-vertex complex MCMC proposes facets that reuse vertices, so

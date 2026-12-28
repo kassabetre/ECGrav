@@ -6,6 +6,8 @@ semantic-ish; breaking changes are called out explicitly.
 
 ## [Unreleased]
 
+## [1.19.3] - 2026-12-28
+
 ### Fixed
 - **`CvOverT` returns C_v/T, and `GraphCEITempSchedule` puts the temperatures at equal steps of the entropy.**
   `CvOverT` multiplied the variance of the energy by β², which is C_v (with k_B = 1); C_v/T is β³ times the
@@ -1892,7 +1894,8 @@ Pre-1.2.0 codebase (unrelated history; reconstructed from its commit log):
 
 - Initial version.
 
-[Unreleased]: https://github.com/kassabetre/ECGrav/compare/v1.19.2...HEAD
+[Unreleased]: https://github.com/kassabetre/ECGrav/compare/v1.19.3...HEAD
+[1.19.3]: https://github.com/kassabetre/ECGrav/releases/tag/v1.19.3
 [1.19.2]: https://github.com/kassabetre/ECGrav/releases/tag/v1.19.2
 [1.19.1]: https://github.com/kassabetre/ECGrav/releases/tag/v1.19.1
 [1.19.0]: https://github.com/kassabetre/ECGrav/releases/tag/v1.19.0
